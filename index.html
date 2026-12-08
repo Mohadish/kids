@@ -77,7 +77,7 @@ button{font:inherit;border:0;border-radius:16px;cursor:pointer;-webkit-tap-highl
   <label>קוד חדש (4–8 ספרות, ריק = בלי שינוי)<input id="newpin" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off"></label>
   <div class="row"><button id="save" class="btn">💾 שמור</button></div>
   <div id="msg" class="note"></div>
-  <div class="note">הקוד ההתחלתי: 1234.<br>
+  <div class="note">הקוד ההתחלתי: 2810.<br>
   נעילה מלאה של המכשיר (שגם כפתור הבית לא יעבוד): iPad — הגדרות ▸ נגישות ▸ גישה מודרכת (Guided Access), ואז לחיצה משולשת על הכפתור. אנדרואיד — נעיצת מסך (Screen pinning).<br>
   מומלץ: שיתוף ▸ הוסף למסך הבית — נפתח כאפליקציה בלי סרגל הדפדפן.</div>
 </div>
@@ -88,7 +88,7 @@ button{font:inherit;border:0;border-radius:16px;cursor:pointer;-webkit-tap-highl
   var $=function(id){return document.getElementById(id);};
   var qs=new URLSearchParams(location.search);
   var videoId=parseId(qs.get('v')||'')||localStorage.getItem(KEY_V)||DEFAULT_V;
-  var pin=localStorage.getItem(KEY_PIN)||'1234';
+  var pin=localStorage.getItem(KEY_PIN)||'2810';
   var player=null, ready=false, started=false, locked=true, entry='', wrong=0, holdT=null, padT=null, wakeLock=null;
 
   function parseId(s){
