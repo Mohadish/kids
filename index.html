@@ -84,7 +84,7 @@ button{font:inherit;border:0;border-radius:16px;cursor:pointer;-webkit-tap-highl
 
 <script>
 (function(){
-  var DEFAULT_V='XtDIFvN05oc', KEY_V='kids.loop.v', KEY_PIN='kids.loop.pin';
+  var DEFAULT_V='f7wWU7lzN3Q', KEY_V='kids.loop.v', KEY_PIN='kids.loop.pin';
   var $=function(id){return document.getElementById(id);};
   var qs=new URLSearchParams(location.search);
   var videoId=parseId(qs.get('v')||'')||localStorage.getItem(KEY_V)||DEFAULT_V;
@@ -101,15 +101,17 @@ button{font:inherit;border:0;border-radius:16px;cursor:pointer;-webkit-tap-highl
   function hide(id){$(id).classList.add('hidden');}
   function state(){ try{return player.getPlayerState();}catch(_){return -1;} }
   function play(){ try{player.playVideo();}catch(_){} }
+  function nocc(){ try{player.unloadModule('captions');player.unloadModule('cc');}catch(_){} }
 
   window.onYouTubeIframeAPIReady=function(){
     player=new YT.Player('player',{
       videoId:videoId,
       playerVars:{autoplay:0,controls:0,rel:0,fs:0,disablekb:1,playsinline:1,iv_load_policy:3,loop:1,playlist:videoId,origin:location.origin},
       events:{
-        onReady:function(){ ready=true; window.kidsPlayer=player; try{player.setLoop(true);}catch(_){} },
+        onReady:function(){ ready=true; window.kidsPlayer=player; nocc(); try{player.setLoop(true);}catch(_){} },
         onStateChange:function(e){
           if(e.data===YT.PlayerState.ENDED){ try{player.seekTo(0,true);}catch(_){} play(); }
+          else if(e.data===YT.PlayerState.PLAYING){ nocc(); }
           else if(e.data===YT.PlayerState.PAUSED && locked && started){ setTimeout(function(){ if(locked&&started) play(); },300); }
         },
         onError:function(e){
