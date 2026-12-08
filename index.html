@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>אלף בית</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="אלף בית">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:#fff;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+#player,#shield,.screen{position:fixed;inset:0}
+#player{width:100%;height:100%;border:0}
+#shield{z-index:10;background:transparent;touch-action:none}
+.screen{z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#000;text-align:center;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);box-sizing:border-box}
+.screen.hidden{display:none}
+#pad{background:rgba(0,0,0,.9);gap:10px}
+.big{font-size:26px;font-weight:700}
+button{font:inherit;border:0;border-radius:16px;cursor:pointer;-webkit-tap-highlight-color:transparent;color:#fff}
+#play{width:min(160px,30vh);height:min(160px,30vh);border-radius:50%;background:#ffcc00;color:#000;font-size:min(72px,14vh);display:flex;align-items:center;justify-content:center;padding-left:6px}
+.keys{display:grid;grid-template-columns:repeat(3,min(76px,20vw));gap:min(12px,1.5vh);direction:ltr}
+.keys button{height:min(64px,11vh);font-size:26px;background:#222}
+.keys .ok{background:#2a2}
+.keys .del{background:#633}
+#dots{font-size:28px;letter-spacing:8px;min-height:36px;direction:ltr;color:#ffcc00}
+#dots.bad{color:#f55}
+#settings{justify-content:flex-start;padding-top:max(20px,env(safe-area-inset-top));overflow:auto;gap:14px;touch-action:pan-y}
+#settings label{display:flex;flex-direction:column;gap:6px;width:min(92vw,440px);font-size:16px;text-align:right}
+#settings input{font:inherit;font-size:17px;padding:10px;border-radius:10px;border:1px solid #444;background:#111;color:#fff;direction:ltr;-webkit-user-select:text;user-select:text}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.btn{padding:12px 20px;font-size:17px;background:#333}
+.btn.primary{background:#ffcc00;color:#000;font-weight:700}
+.note{font-size:14px;color:#aaa;max-width:440px;line-height:1.6;padding:0 12px}
+#err{color:#f88}
+#msg{color:#ffcc00;min-height:20px}
+#hint{position:fixed;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));text-align:center;z-index:15;font-size:18px;text-shadow:0 1px 4px #000;pointer-events:none;display:none}
+#gear{position:fixed;bottom:max(14px,env(safe-area-inset-bottom));right:max(14px,env(safe-area-inset-right));font-size:14px;padding:8px 14px;background:#222}
+</style>
+</head>
+<body>
+<div id="player"></div>
+<div id="shield"></div>
+<div id="hint">🔇 הקש על המסך לקול</div>
+
+<div id="start" class="screen">
+  <div class="big">שיר האלף־בית</div>
+  <button id="play" aria-label="נגן">▶</button>
+  <div id="err" class="note"></div>
+  <div class="note">הסרטון ינגן שוב ושוב בלי כפתורים.<br>יציאה: להחזיק אצבע בפינה הימנית־העליונה 2 שניות ולהקליד את הקוד.</div>
+  <button id="gear" class="btn">⚙ הגדרות</button>
+</div>
+
+<div id="pad" class="screen hidden">
+  <div class="big">קוד</div>
+  <div id="dots"></div>
+  <div class="keys">
+    <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+    <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+    <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+    <button data-k="del" class="del">⌫</button><button data-k="0">0</button><button data-k="ok" class="ok">✓</button>
+  </div>
+  <button id="padclose" class="btn">ביטול</button>
+</div>
+
+<div id="settings" class="screen hidden">
+  <div class="big">🔓 פתוח</div>
+  <div class="row">
+    <button id="lock" class="btn primary">🔒 נעל וחזור לסרטון</button>
+    <button id="stop" class="btn">⏹ סיום</button>
+  </div>
+  <label>סרטון יוטיוב (קישור או מזהה)<input id="vid" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
+  <label>קוד חדש (4–8 ספרות, ריק = בלי שינוי)<input id="newpin" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off"></label>
+  <div class="row"><button id="save" class="btn">💾 שמור</button></div>
+  <div id="msg" class="note"></div>
+  <div class="note">הקוד ההתחלתי: 1234.<br>
+  נעילה מלאה של המכשיר (שגם כפתור הבית לא יעבוד): iPad — הגדרות ▸ נגישות ▸ גישה מודרכת (Guided Access), ואז לחיצה משולשת על הכפתור. אנדרואיד — נעיצת מסך (Screen pinning).<br>
+  מומלץ: שיתוף ▸ הוסף למסך הבית — נפתח כאפליקציה בלי סרגל הדפדפן.</div>
+</div>
+
+<script>
+(function(){
+  var DEFAULT_V='XtDIFvN05oc', KEY_V='kids.loop.v', KEY_PIN='kids.loop.pin';
+  var $=function(id){return document.getElementById(id);};
+  var qs=new URLSearchParams(location.search);
+  var videoId=parseId(qs.get('v')||'')||localStorage.getItem(KEY_V)||DEFAULT_V;
+  var pin=localStorage.getItem(KEY_PIN)||'1234';
+  var player=null, ready=false, started=false, locked=true, entry='', wrong=0, holdT=null, padT=null, wakeLock=null;
+
+  function parseId(s){
+    s=(s||'').trim(); if(!s) return '';
+    var m=s.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([A-Za-z0-9_-]{11})/);
+    if(m) return m[1];
+    return /^[A-Za-z0-9_-]{11}$/.test(s)?s:'';
+  }
+  function show(id){$(id).classList.remove('hidden');}
+  function hide(id){$(id).classList.add('hidden');}
+  function state(){ try{return player.getPlayerState();}catch(_){return -1;} }
+  function play(){ try{player.playVideo();}catch(_){} }
+
+  window.onYouTubeIframeAPIReady=function(){
+    player=new YT.Player('player',{
+      videoId:videoId,
+      playerVars:{autoplay:0,controls:0,rel:0,fs:0,disablekb:1,playsinline:1,iv_load_policy:3,loop:1,playlist:videoId,origin:location.origin},
+      events:{
+        onReady:function(){ ready=true; window.kidsPlayer=player; try{player.setLoop(true);}catch(_){} },
+        onStateChange:function(e){
+          if(e.data===YT.PlayerState.ENDED){ try{player.seekTo(0,true);}catch(_){} play(); }
+          else if(e.data===YT.PlayerState.PAUSED && locked && started){ setTimeout(function(){ if(locked&&started) play(); },300); }
+        },
+        onError:function(e){
+          var m={2:'מזהה סרטון לא תקין',5:'שגיאת נגן',100:'הסרטון לא נמצא',101:'בעל הסרטון חסם הטמעה',150:'בעל הסרטון חסם הטמעה',153:'חסר referrer'}[e.data]||('שגיאה '+e.data);
+          $('err').textContent='⚠ '+m; started=false; show('start');
+        }
+      }
+    });
+  };
+
+  // watchdog: locked + started -> must be playing
+  setInterval(function(){
+    if(!ready||!started||!locked) return;
+    var s=state();
+    if(s!==1 && s!==3) play();
+  },2500);
+
+  async function wake(){
+    try{ if(navigator.wakeLock && (!wakeLock||wakeLock.released)) wakeLock=await navigator.wakeLock.request('screen'); }catch(_){}
+  }
+  function fullscreen(){
+    try{ var el=document.documentElement; var rf=el.requestFullscreen||el.webkitRequestFullscreen; if(rf){ var p=rf.call(el,{navigationUI:'hide'}); if(p&&p.catch) p.catch(function(){}); } }catch(_){}
+  }
+
+  $('play').onclick=function(){
+    if(!ready) return;
+    started=true; locked=true; $('err').textContent='';
+    fullscreen(); wake();
+    try{player.unMute();player.setVolume(100);}catch(_){}
+    play();
+    hide('start');
+    setTimeout(function(){
+      var s=state();
+      if(locked&&started&&s!==1&&s!==3){ try{player.mute();}catch(_){} play(); $('hint').style.display='block'; }
+    },1500);
+  };
+
+  // secret: hold top-right corner 2 s
+  function inCorner(e){ return e.clientX>window.innerWidth-110 && e.clientY<110; }
+  var sh=$('shield');
+  sh.addEventListener('pointerdown',function(e){
+    if($('hint').style.display==='block'){ try{player.unMute();}catch(_){} play(); $('hint').style.display='none'; }
+    clearTimeout(holdT);
+    if(inCorner(e)) holdT=setTimeout(openPad,2000);
+  });
+  sh.addEventListener('pointermove',function(e){ if(!inCorner(e)) clearTimeout(holdT); });
+  ['pointerup','pointercancel','pointerleave'].forEach(function(t){ sh.addEventListener(t,function(){clearTimeout(holdT);}); });
+  $('gear').onclick=openPad;
+
+  function openPad(){ entry=''; wrong=0; render(); show('pad'); armPadClose(); }
+  function armPadClose(){ clearTimeout(padT); padT=setTimeout(closePad,12000); }
+  function closePad(){ clearTimeout(padT); hide('pad'); entry=''; }
+  function render(){ $('dots').textContent=entry?'•'.repeat(entry.length):' '; }
+  $('padclose').onclick=closePad;
+  $('pad').addEventListener('click',function(e){
+    var b=e.target.closest('button[data-k]'); if(!b) return;
+    armPadClose();
+    var k=b.getAttribute('data-k');
+    if(k==='del') entry=entry.slice(0,-1);
+    else if(k==='ok'){
+      if(entry===pin){ closePad(); unlock(); return; }
+      wrong++; entry=''; $('dots').textContent='✖'; $('dots').classList.add('bad');
+      setTimeout(function(){ $('dots').classList.remove('bad'); render(); },500);
+      if(wrong>=5) closePad();
+      return;
+    }
+    else if(entry.length<8) entry+=k;
+    render();
+  });
+
+  function unlock(){
+    locked=false;
+    try{player.pauseVideo();}catch(_){}
+    $('vid').value=videoId; $('newpin').value=''; $('msg').textContent='';
+    show('settings');
+  }
+  $('lock').onclick=function(){
+    locked=true; hide('settings');
+    if(!started){ show('start'); return; }
+    play();
+  };
+  $('stop').onclick=function(){
+    started=false; locked=false; hide('settings');
+    try{player.stopVideo();}catch(_){}
+    try{ if(document.fullscreenElement&&document.exitFullscreen) document.exitFullscreen().catch(function(){}); }catch(_){}
+    show('start');
+  };
+  $('save').onclick=function(){
+    var raw=$('vid').value.trim(), v=parseId(raw), msg=[];
+    if(raw && !v){ $('msg').textContent='קישור יוטיוב לא תקין'; return; }
+    if(v && v!==videoId){ videoId=v; localStorage.setItem(KEY_V,v); try{player.cuePlaylist([v]);player.setLoop(true);}catch(_){} msg.push('סרטון הוחלף'); }
+    var p=$('newpin').value.trim();
+    if(p){ if(!/^\d{4,8}$/.test(p)){ $('msg').textContent='קוד = 4–8 ספרות'; return; } pin=p; localStorage.setItem(KEY_PIN,p); $('newpin').value=''; msg.push('קוד הוחלף'); }
+    $('msg').textContent=msg.length?msg.join(' · '):'אין שינוי';
+  };
+
+  document.addEventListener('visibilitychange',function(){
+    if(document.visibilityState==='visible'){ wake(); if(ready&&started&&locked) play(); }
+  });
+  document.addEventListener('contextmenu',function(e){e.preventDefault();});
+  document.addEventListener('gesturestart',function(e){e.preventDefault();});
+  document.addEventListener('dblclick',function(e){e.preventDefault();});
+})();
+</script>
+<script src="https://www.youtube.com/iframe_api" async></script>
+</body>
+</html>
